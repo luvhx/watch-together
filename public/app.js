@@ -171,6 +171,7 @@ function init() {
   const roomId = new URLSearchParams(window.location.search).get('room');
   if (roomId) {
     enterRoom(roomId);
+    autoAddSubtitleFromQuery();
   } else {
     showView('landing');
   }
@@ -2733,6 +2734,28 @@ function subtitleFileName(url) {
   } catch {
     return '外部字幕';
   }
+}
+
+/**
+ * 支持用 ?sub=<字幕地址> 进房时自动加载外挂字幕。
+ * 复用面板里“添加字幕”的同一套逻辑（格式识别、编码探测、大小限制）。
+ */
+function autoAddSubtitleFromQuery() {
+  const sub = new URLSearchParams(window.location.search).get("sub");
+  if (!sub) return;
+
+  // 等 enterRoom 把房间视图切出来，再走表单提交
+  window.setTimeout(() => {
+    if (!els.subtitleUrl || !els.subtitleForm) return;
+    els.subtitleUrl.value = sub;
+    if (typeof els.subtitleForm.requestSubmit === "function") {
+      els.subtitleForm.requestSubmit();
+    } else {
+      els.subtitleForm.dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true }),
+      );
+    }
+  }, 800);
 }
 
 async function onAddSubtitle(event) {
